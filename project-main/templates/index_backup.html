@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bio-Rhythm Analytics Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:         #0a0d12;
+  --surface:    #111620;
+  --surface2:   #181f2e;
+  --border:     #1e2840;
+  --accent:     #00e5ff;
+  --accent2:    #7c3aed;
+  --text:       #e2e8f0;
+  --muted:      #4a5568;
+  --danger:     #ef4444;
+  --mono:       'Space Mono', monospace;
+  --sans:       'DM Sans', sans-serif;
+
+  /* Heatmap color scale */
+  --h0: #0a0d12;
+  --h1: #0d2040;
+  --h2: #0a3d62;
+  --h3: #1a6b3c;
+  --h4: #2d9e5e;
+  --h5: #00c97d;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Header ── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.2rem 2rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  position: sticky; top: 0; z-index: 100;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+
+.logo h1 {
+  font-family: var(--mono);
+  font-size: .95rem;
+  letter-spacing: .04em;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.logo span {
+  display: block;
+  font-family: var(--sans);
+  font-size: .7rem;
+  color: var(--muted);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.header-right {
+  display: flex; align-items: center; gap: 1rem;
+}
+
+.live-badge {
+  display: flex; align-items: center; gap: .4rem;
+  font-family: var(--mono);
+  font-size: .7rem;
+  color: #00c97d;
+  background: rgba(0,201,125,.1);
+  padding: .3rem .7rem;
+  border-radius: 20px;
+  border: 1px solid rgba(0,201,125,.25);
+}
+
+.live-dot {
+  width: 6px; height: 6px;
+  background: #00c97d;
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%,100% { opacity: 1; }
+  50%      { opacity: .3; }
+}
+
+.btn {
+  font-family: var(--mono);
+  font-size: .72rem;
+  padding: .45rem 1rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  cursor: pointer;
+  transition: all .2s;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.btn.primary:hover { background: #00c0d9; }
+
+/* ── Layout ── */
+.layout {
+  display: grid;
+  grid-template-columns: 280px 1fr 320px;
+  grid-template-rows: auto 1fr;
+  height: calc(100vh - 61px);
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  overflow-y: auto;
+  padding: 1.5rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.sidebar-section h3 {
+  font-family: var(--mono);
+  font-size: .65rem;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: .75rem;
+}
+
+.filter-group { display: flex; flex-direction: column; gap: .4rem; }
+
+.filter-label {
+  font-size: .72rem;
+  color: var(--muted);
+  margin-bottom: .15rem;
+  display: block;
+}
+
+select, .select-custom {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: .8rem;
+  padding: .5rem .75rem;
+  border-radius: 6px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color .2s;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%234a5568'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right .75rem center;
+}
+select:focus { border-color: var(--accent); }
+
+.scope-tabs {
+  display: flex;
+  gap: .3rem;
+  background: var(--surface2);
+  padding: .25rem;
+  border-radius: 8px;
+}
+
+.scope-tab {
+  flex: 1;
+  padding: .4rem;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: .68rem;
+  border-radius: 5px;
+  cursor: pointer;
+  color: var(--muted);
+  transition: all .2s;
+  border: none;
+  background: none;
+}
+.scope-tab.active {
+  background: var(--accent);
+  color: #000;
+  font-weight: 700;
+}
+
+.stat-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: .9rem 1rem;
+}
+.stat-card .label {
+  font-size: .65rem;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--muted);
+  margin-bottom: .3rem;
+}
+.stat-card .value {
+  font-family: var(--mono);
+  font-size: 1.5rem;
+  color: var(--accent);
+}
+.stat-card .sub {
+  font-size: .7rem;
+  color: var(--muted);
+  margin-top: .15rem;
+}
+
+/* ── Main ── */
+.main {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  overflow-y: auto;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+
+.panel-title {
+  font-family: var(--mono);
+  font-size: .85rem;
+  color: var(--accent);
+}
+
+.panel-sub {
+  font-size: .72rem;
+  color: var(--muted);
+  margin-top: .2rem;
+}
+
+/* ── Heatmap ── */
+.heatmap-wrap {
+  overflow-x: auto;
+}
+
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: 48px repeat(24, 1fr);
+  gap: 2px;
+  min-width: 900px;
+}
+
+.heatmap-day-label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: .5rem;
+  font-family: var(--mono);
+  font-size: .62rem;
+  color: var(--muted);
+}
+
+.heatmap-hour-label {
+  font-family: var(--mono);
+  font-size: .55rem;
+  color: var(--muted);
+  text-align: center;
+  padding-bottom: .3rem;
+}
+
+.heatmap-cell {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: var(--surface2);
+  cursor: pointer;
+  transition: transform .15s, outline .1s;
+  position: relative;
+}
+.heatmap-cell:hover {
+  transform: scale(1.3);
+  z-index: 10;
+  outline: 2px solid var(--accent);
+}
+.heatmap-cell.peak {
+  outline: 2px solid #ffd700;
+}
+
+/* Score → color */
+.score-0  { background: var(--h0); }
+.score-10 { background: #0d1a33; }
+.score-20 { background: #0d2040; }
+.score-30 { background: #0a3050; }
+.score-40 { background: #0a3d62; }
+.score-50 { background: #0d5745; }
+.score-60 { background: #1a6b3c; }
+.score-70 { background: #2d9e5e; }
+.score-80 { background: #00c97d; }
+.score-90 { background: #00e5a0; }
+.score-100 { background: #00ffc8; }
+
+/* Legend */
+.heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-top: .75rem;
+  font-family: var(--mono);
+  font-size: .62rem;
+  color: var(--muted);
+}
+.legend-bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+}
+.legend-seg {
+  width: 20px;
+  border-radius: 2px;
+}
+
+/* ── Tooltip ── */
+.tooltip {
+  position: fixed;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: .6rem .9rem;
+  font-family: var(--mono);
+  font-size: .7rem;
+  color: var(--text);
+  pointer-events: none;
+  z-index: 1000;
+  display: none;
+  box-shadow: 0 8px 32px rgba(0,0,0,.5);
+  min-width: 160px;
+}
+.tooltip .tt-title {
+  color: var(--accent);
+  font-size: .75rem;
+  margin-bottom: .35rem;
+}
+.tooltip .tt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--muted);
+}
+.tooltip .tt-val { color: var(--text); }
+
+/* ── Insights Panel ── */
+.insights {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+  overflow-y: auto;
+  padding: 1.5rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.insight-box {
+  background: linear-gradient(135deg, rgba(0,229,255,.04), rgba(124,58,237,.04));
+  border: 1px solid rgba(0,229,255,.15);
+  border-radius: 10px;
+  padding: 1rem;
+}
+.insight-box h4 {
+  font-family: var(--mono);
+  font-size: .7rem;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  margin-bottom: .6rem;
+}
+.insight-box p {
+  font-size: .78rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.cold-start-badge {
+  background: rgba(239,68,68,.12);
+  border: 1px solid rgba(239,68,68,.3);
+  border-radius: 8px;
+  padding: .6rem 1rem;
+  font-family: var(--mono);
+  font-size: .7rem;
+  color: #f87171;
+  display: none;
+  align-items: center;
+  gap: .5rem;
+}
+
+.top-windows {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+
+.window-item {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: .5rem .75rem;
+}
+
+.window-rank {
+  font-family: var(--mono);
+  font-size: .65rem;
+  color: var(--muted);
+  min-width: 20px;
+}
+
+.window-label {
+  flex: 1;
+  font-size: .75rem;
+}
+
+.window-score {
+  font-family: var(--mono);
+  font-size: .75rem;
+  color: var(--accent);
+}
+
+.agent-detail {
+  display: none;
+}
+
+.progress-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .4rem;
+}
+.progress-bar-wrap .pb-label { font-size: .7rem; min-width: 80px; }
+.progress-bar-bg {
+  flex: 1;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent2), var(--accent));
+  border-radius: 3px;
+  transition: width .5s;
+}
+.progress-bar-val {
+  font-family: var(--mono);
+  font-size: .65rem;
+  min-width: 38px;
+  text-align: right;
+}
+
+/* ── Loading Overlay ── */
+.loading {
+  position: fixed; inset: 0;
+  background: rgba(10,13,18,.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  backdrop-filter: blur(4px);
+  transition: opacity .3s;
+}
+.loading.hidden { opacity: 0; pointer-events: none; }
+
+.spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.spinner-ring {
+  width: 48px; height: 48px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.spinner p {
+  font-family: var(--mono);
+  font-size: .75rem;
+  color: var(--muted);
+}
+
+/* ── Toast ── */
+.toast {
+  position: fixed; bottom: 2rem; right: 2rem;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: .75rem 1.25rem;
+  font-family: var(--mono);
+  font-size: .75rem;
+  color: var(--accent);
+  z-index: 9998;
+  transform: translateY(100px);
+  transition: transform .3s;
+  box-shadow: 0 8px 32px rgba(0,0,0,.5);
+}
+.toast.show { transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="loading" id="loading">
+  <div class="spinner">
+    <div class="spinner-ring"></div>
+    <p>Initializing Bio-Rhythm Engine…</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tt-title" id="tt-title"></div>
+  <div class="tt-row"><span>Bio-Score</span><span class="tt-val" id="tt-score"></span></div>
+  <div class="tt-row"><span>Data pts</span><span class="tt-val" id="tt-pts"></span></div>
+</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🧠</div>
+    <h1>Bio-Rhythm Analytics Engine
+      <span>Cognitive Profiling Dashboard · Project 5</span>
+    </h1>
+  </div>
+  <div class="header-right">
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    <button class="btn primary" onclick="triggerBatch()">⚙ Run Batch Job</button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <h3>View Scope</h3>
+      <div class="scope-tabs">
+        <button class="scope-tab active" data-scope="branch" onclick="setScope('branch')">Branch</button>
+        <button class="scope-tab" data-scope="team" onclick="setScope('team')">Team</button>
+        <button class="scope-tab" data-scope="agent" onclick="setScope('agent')">Agent</button>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Filters</h3>
+      <div class="filter-group">
+        <label class="filter-label">Branch</label>
+        <select id="branchSelect" onchange="onBranchChange()">
+          <option value="">— Select Branch —</option>
+        </select>
+      </div>
+      <div class="filter-group" id="teamGroup" style="display:none">
+        <label class="filter-label">Team</label>
+        <select id="teamSelect" onchange="onTeamChange()">
+          <option value="">— Select Team —</option>
+        </select>
+      </div>
+      <div class="filter-group" id="agentGroup" style="display:none">
+        <label class="filter-label">Agent</label>
+        <select id="agentSelect" onchange="onAgentChange()">
+          <option value="">— Select Agent —</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Summary Stats</h3>
+      <div style="display:flex;flex-direction:column;gap:.5rem;">
+        <div class="stat-card">
+          <div class="label">Peak Bio-Score</div>
+          <div class="value" id="statPeak">—</div>
+          <div class="sub" id="statPeakLabel">Awaiting data</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Avg Bio-Score</div>
+          <div class="value" id="statAvg">—</div>
+          <div class="sub">All active windows</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Data Windows</div>
+          <div class="value" id="statWindows">—</div>
+          <div class="sub">Hour-day combinations</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Bio-Score Formula</h3>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.75rem;font-family:var(--mono);font-size:.65rem;line-height:1.8;color:var(--muted);">
+        <span style="color:var(--accent)">Score</span> =<br>
+        &nbsp;0.50 × accuracy<br>
+        + 0.35 × speed_ratio<br>
+        + 0.15 × focus_factor<br><br>
+        <span style="color:#7c3aed">focus</span> = 1 − (tabs × 0.15)
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main">
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Cognitive Bio-Rhythm Heatmap</div>
+          <div class="panel-sub" id="heatmapSubtitle">Select a scope and filter to load data</div>
+        </div>
+        <div style="font-family:var(--mono);font-size:.65rem;color:var(--muted);">
+          🟡 Gold outline = Peak window
+        </div>
+      </div>
+
+      <div class="heatmap-wrap">
+        <div class="heatmap-grid" id="heatmapGrid">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <div class="heatmap-legend">
+        <span>Low</span>
+        <div class="legend-bar" id="legendBar"></div>
+        <span>High Performance</span>
+      </div>
+    </div>
+
+    <!-- Recent Attempts for Agent view -->
+    <div class="panel agent-detail" id="recentAttemptsPanel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Recent Module Attempts</div>
+          <div class="panel-sub">Last 8 completed sessions</div>
+        </div>
+      </div>
+      <div id="recentAttemptsList" style="display:flex;flex-direction:column;gap:.4rem;"></div>
+    </div>
+  </main>
+
+  <!-- ── Insights Panel ── -->
+  <aside class="insights">
+    <div style="font-family:var(--mono);font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);">Actionable Insights</div>
+
+    <div class="cold-start-badge" id="coldStartBadge">
+      ⚠ Cold Start Protocol Active
+    </div>
+
+    <div class="insight-box">
+      <h4>AI Insight</h4>
+      <p id="insightText">Select a branch, team, or agent to generate insights.</p>
+    </div>
+
+    <div class="sidebar-section">
+      <h3>Top Cognitive Windows</h3>
+      <div class="top-windows" id="topWindows">
+        <p style="font-size:.75rem;color:var(--muted);">No data yet.</p>
+      </div>
+    </div>
+
+    <div class="agent-detail" id="agentSkillPanel">
+      <div style="font-family:var(--mono);font-size:.65rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:.75rem;">Module Performance</div>
+      <div id="agentSkillBars"></div>
+    </div>
+
+    <div class="sidebar-section" style="margin-top:auto">
+      <h3>Algorithm Info</h3>
+      <div style="font-size:.72rem;color:var(--muted);line-height:1.7;">
+        <div>📌 Cold start: &lt; 10 modules</div>
+        <div>📌 Aggregation: nightly batch</div>
+        <div>📌 Heatmap: 7 days × 24 hours</div>
+        <div>📌 Score range: 0 – 100</div>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<script>
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const HOURS = Array.from({length:24}, (_,i) => i);
+
+let currentScope = 'branch';
+let currentScopeId = null;
+let filtersData = {};
+let heatmapData = {};
+let peakHour = null, peakDay = null;
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+async function boot() {
+  buildHeatmapSkeleton();
+  buildLegend();
+  try {
+    const res = await fetch('/api/filters');
+    filtersData = await res.json();
+    populateFilters();
+    // Auto-load first branch
+    const firstBranch = filtersData.branches[0];
+    if (firstBranch) {
+      document.getElementById('branchSelect').value = firstBranch.branch_id;
+      currentScopeId = firstBranch.branch_id;
+      await loadHeatmap();
+    }
+  } catch(e) { showToast('Failed to load filters'); }
+  hideLoading();
+}
+
+function buildHeatmapSkeleton() {
+  const grid = document.getElementById('heatmapGrid');
+  grid.innerHTML = '';
+
+  // Hour header row
+  grid.appendChild(el('div',''));  // corner
+  HOURS.forEach(h => {
+    const d = el('div','heatmap-hour-label');
+    d.textContent = h % 3 === 0 ? `${String(h).padStart(2,'0')}` : '';
+    grid.appendChild(d);
+  });
+
+  // Day rows
+  for (let d = 0; d < 7; d++) {
+    const label = el('div','heatmap-day-label');
+    label.textContent = DAYS[d];
+    grid.appendChild(label);
+
+    HOURS.forEach(h => {
+      const cell = el('div','heatmap-cell score-0');
+      cell.id = `cell-${d}-${h}`;
+      cell.addEventListener('mousemove', (e) => showTooltip(e, d, h));
+      cell.addEventListener('mouseleave', hideTooltip);
+      grid.appendChild(cell);
+    });
+  }
+}
+
+function buildLegend() {
+  const bar = document.getElementById('legendBar');
+  const classes = ['score-0','score-20','score-40','score-60','score-80','score-100'];
+  classes.forEach(c => {
+    const s = el('div', 'legend-seg ' + c);
+    bar.appendChild(s);
+  });
+}
+
+// ── Filters ───────────────────────────────────────────────────────────────────
+function populateFilters() {
+  const bs = document.getElementById('branchSelect');
+  filtersData.branches.forEach(b => {
+    const o = document.createElement('option');
+    o.value = b.branch_id; o.textContent = b.branch_name;
+    bs.appendChild(o);
+  });
+}
+
+function onBranchChange() {
+  const v = +document.getElementById('branchSelect').value;
+  currentScopeId = v || null;
+  if (currentScope === 'branch') loadHeatmap();
+
+  // Populate teams
+  const ts = document.getElementById('teamSelect');
+  ts.innerHTML = '<option value="">— Select Team —</option>';
+  filtersData.teams.filter(t => t.branch_id === v).forEach(t => {
+    const o = document.createElement('option');
+    o.value = t.team_id; o.textContent = t.team_name;
+    ts.appendChild(o);
+  });
+
+  // Populate agents
+  const as_ = document.getElementById('agentSelect');
+  as_.innerHTML = '<option value="">— Select Agent —</option>';
+  filtersData.agents.filter(a => a.branch_id === v).forEach(a => {
+    const o = document.createElement('option');
+    o.value = a.agent_id;
+    o.textContent = a.agent_name + (a.total_modules_completed < 10 ? ' 🆕' : '');
+    as_.appendChild(o);
+  });
+}
+
+function onTeamChange() {
+  const v = +document.getElementById('teamSelect').value;
+  currentScopeId = v || null;
+  if (currentScope === 'team') loadHeatmap();
+
+  // Filter agents by team
+  const as_ = document.getElementById('agentSelect');
+  as_.innerHTML = '<option value="">— Select Agent —</option>';
+  filtersData.agents.filter(a => a.team_id === v).forEach(a => {
+    const o = document.createElement('option');
+    o.value = a.agent_id;
+    o.textContent = a.agent_name + (a.total_modules_completed < 10 ? ' 🆕' : '');
+    as_.appendChild(o);
+  });
+}
+
+function onAgentChange() {
+  const v = +document.getElementById('agentSelect').value;
+  currentScopeId = v || null;
+  if (currentScope === 'agent') loadHeatmap();
+}
+
+function setScope(scope) {
+  currentScope = scope;
+  document.querySelectorAll('.scope-tab').forEach(t => t.classList.toggle('active', t.dataset.scope === scope));
+  document.getElementById('teamGroup').style.display  = (scope !== 'branch') ? 'flex' : 'none';
+  document.getElementById('agentGroup').style.display = (scope === 'agent')  ? 'flex' : 'none';
+
+  // Show/hide agent panels
+  document.querySelectorAll('.agent-detail').forEach(el => el.style.display = scope === 'agent' ? 'block' : 'none');
+
+  if (scope === 'branch') {
+    currentScopeId = +document.getElementById('branchSelect').value || null;
+  } else if (scope === 'team') {
+    currentScopeId = +document.getElementById('teamSelect').value || null;
+  } else {
+    currentScopeId = +document.getElementById('agentSelect').value || null;
+  }
+  if (currentScopeId) loadHeatmap();
+}
+
+// ── Heatmap Load ──────────────────────────────────────────────────────────────
+async function loadHeatmap() {
+  if (!currentScopeId) return;
+  showLoading();
+  try {
+    const url = `/api/heatmap?scope=${currentScope}&id=${currentScopeId}`;
+    const res  = await fetch(url);
+    const data = await res.json();
+    heatmapData = data.heatmap || {};
+    peakHour = data.peak_hour;
+    peakDay  = data.peak_day;
+
+    renderHeatmap();
+    renderStats();
+    renderInsights(data);
+
+    if (currentScope === 'agent') loadAgentStats();
+
+    document.getElementById('heatmapSubtitle').textContent =
+      data.is_cold_start ? 'Showing Branch Average (Cold Start Protocol)' :
+      `Scope: ${currentScope} · ID ${currentScopeId}`;
+  } catch(e) {
+    showToast('Error loading heatmap data');
+  }
+  hideLoading();
+}
+
+function renderHeatmap() {
+  let maxScore = 0;
+  Object.values(heatmapData).forEach(v => { if (v.composite_bio_score > maxScore) maxScore = v.composite_bio_score; });
+
+  for (let d = 0; d < 7; d++) {
+    for (let h = 0; h < 24; h++) {
+      const cell = document.getElementById(`cell-${d}-${h}`);
+      if (!cell) continue;
+      const key  = `${d}-${h}`;
+      const val  = heatmapData[key];
+      const score = val ? val.composite_bio_score : 0;
+
+      // Remove old score classes
+      cell.className = 'heatmap-cell';
+      const cls = scoreClass(score);
+      cell.classList.add(cls);
+
+      // Peak marker
+      if (peakDay !== null && d === peakDay && h === peakHour) {
+        cell.classList.add('peak');
+      }
+    }
+  }
+}
+
+function scoreClass(score) {
+  if (score <= 0)  return 'score-0';
+  if (score < 15)  return 'score-10';
+  if (score < 25)  return 'score-20';
+  if (score < 35)  return 'score-30';
+  if (score < 45)  return 'score-40';
+  if (score < 55)  return 'score-50';
+  if (score < 65)  return 'score-60';
+  if (score < 75)  return 'score-70';
+  if (score < 85)  return 'score-80';
+  if (score < 95)  return 'score-90';
+  return 'score-100';
+}
+
+function renderStats() {
+  const vals = Object.values(heatmapData).map(v => v.composite_bio_score).filter(s => s > 0);
+  if (!vals.length) return;
+  const peak = Math.max(...vals);
+  const avg  = vals.reduce((a,b) => a+b, 0) / vals.length;
+
+  document.getElementById('statPeak').textContent    = peak.toFixed(1);
+  document.getElementById('statAvg').textContent     = avg.toFixed(1);
+  document.getElementById('statWindows').textContent = vals.length;
+  if (peakDay !== null && peakHour !== null) {
+    document.getElementById('statPeakLabel').textContent = `${DAYS[peakDay]} ${String(peakHour).padStart(2,'0')}:00`;
+  }
+}
+
+function renderInsights(data) {
+  document.getElementById('insightText').textContent = data.insight || 'No insight available.';
+
+  const badge = document.getElementById('coldStartBadge');
+  badge.style.display = data.is_cold_start ? 'flex' : 'none';
+
+  // Top windows
+  const sorted = Object.entries(heatmapData)
+    .map(([k,v]) => ({key:k, score:v.composite_bio_score, pts: v.data_points_count}))
+    .filter(x => x.score > 0)
+    .sort((a,b) => b.score - a.score)
+    .slice(0, 5);
+
+  const container = document.getElementById('topWindows');
+  container.innerHTML = '';
+  sorted.forEach((item, i) => {
+    const [d,h] = item.key.split('-').map(Number);
+    const div = el('div','window-item');
+    div.innerHTML = `
+      <div class="window-rank">#${i+1}</div>
+      <div class="window-label">${DAYS[d]} ${String(h).padStart(2,'0')}:00</div>
+      <div class="window-score">${item.score.toFixed(1)}</div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+async function loadAgentStats() {
+  if (!currentScopeId) return;
+  try {
+    const res  = await fetch(`/api/agent_stats/${currentScopeId}`);
+    const data = await res.json();
+
+    const panel = document.getElementById('agentSkillPanel');
+    panel.style.display = 'block';
+    const bars = document.getElementById('agentSkillBars');
+    bars.innerHTML = '';
+
+    const recentList = document.getElementById('recentAttemptsList');
+    recentList.innerHTML = '';
+
+    if (data.recent_attempts) {
+      data.recent_attempts.forEach(a => {
+        const bioscore = computeBioScoreClient(a.score, a.completion_time_sec, 300, a.tab_switches);
+        const d = el('div','');
+        d.style.cssText = 'background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:.5rem .75rem;display:flex;align-items:center;gap:.75rem;';
+        d.innerHTML = `
+          <div style="flex:1;font-size:.75rem">${a.module_name}</div>
+          <div style="font-family:var(--mono);font-size:.7rem;color:var(--muted)">${a.attempted_at.slice(0,16).replace('T',' ')}</div>
+          <div style="font-family:var(--mono);font-size:.75rem;color:${a.score>=70?'var(--accent)':'#ef4444'}">${a.score.toFixed(0)}%</div>
+          <div style="font-family:var(--mono);font-size:.7rem;color:#7c3aed">Bio:${bioscore}</div>
+        `;
+        recentList.appendChild(d);
+      });
+    }
+  } catch(e) {}
+}
+
+function computeBioScoreClient(score, ct, avgT, tabs) {
+  const acc   = score / 100;
+  const speed = Math.min(avgT / Math.max(ct, 1), 1);
+  const focus = Math.max(1 - (tabs * 0.15), 0);
+  return ((0.5*acc + 0.35*speed + 0.15*focus)*100).toFixed(1);
+}
+
+// ── Batch Job ─────────────────────────────────────────────────────────────────
+async function triggerBatch() {
+  showLoading();
+  try {
+    const res = await fetch('/api/run_batch', {method:'POST'});
+    const data = await res.json();
+    showToast('✓ ' + data.message);
+    if (currentScopeId) await loadHeatmap();
+  } catch(e) { showToast('Batch job failed'); }
+  hideLoading();
+}
+
+// ── Tooltip ───────────────────────────────────────────────────────────────────
+function showTooltip(e, d, h) {
+  const key = `${d}-${h}`;
+  const val = heatmapData[key];
+  const tt = document.getElementById('tooltip');
+  document.getElementById('tt-title').textContent = `${DAYS[d]} ${String(h).padStart(2,'0')}:00–${String(h+1).padStart(2,'0')}:00`;
+  document.getElementById('tt-score').textContent = val ? val.composite_bio_score.toFixed(1) + ' / 100' : 'No data';
+  document.getElementById('tt-pts').textContent   = val ? val.data_points_count : '0';
+  tt.style.display = 'block';
+  tt.style.left = (e.clientX + 14) + 'px';
+  tt.style.top  = (e.clientY - 10) + 'px';
+}
+function hideTooltip() { document.getElementById('tooltip').style.display = 'none'; }
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+function el(tag, cls) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  return e;
+}
+
+function showLoading() { document.getElementById('loading').classList.remove('hidden'); }
+function hideLoading() { document.getElementById('loading').classList.add('hidden'); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+boot();
+</script>
+</body>
+</html>
